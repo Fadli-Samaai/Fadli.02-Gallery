@@ -5,22 +5,22 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
-# Copy package files and install dependencies
+# Install deps first so this layer is cached when only source changes.
 COPY package*.json ./
-RUN npm install
+RUN npm ci --ignore-scripts
 
-# Copy the rest of the project files
-COPY . .
-
-# Declare build arguments for your environment variables
+# Vite bakes VITE_* vars into the bundle at build time, not runtime.
+# Pass them on the docker build command:
+#   docker build \
+#     --build-arg VITE_SUPABASE_URL=https://xxx.supabase.co \
+#     --build-arg VITE_SUPABASE_ANON_KEY=eyJhbGci... \
+#     -t gallery .
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
-
-# Set them as environment variables so Vite can bake them into the build
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 
-# Build the Vite project (outputs to the /dist folder)
+COPY . .
 RUN npm run build
 
 
